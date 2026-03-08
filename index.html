@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nokos Free - Virtual Number Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --pixel-bg: #0d0d0d;
+            --pixel-green: #00ff41;
+            --pixel-dark-green: #008f11;
+            --pixel-red: #ff0040;
+            --pixel-yellow: #ffee00;
+            --pixel-blue: #00d4ff;
+            --pixel-purple: #b829dd;
+            --pixel-orange: #ff6b35;
+        }
+
+        body {
+            font-family: 'VT323', monospace;
+            background: var(--pixel-bg);
+            color: var(--pixel-green);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* CRT Scanline Effect */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 999;
+            animation: scanline 8s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(10px); }
+        }
+
+        /* Noise Effect */
+        .noise {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.05;
+            z-index: 998;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 30px 20px;
+            border-bottom: 4px solid var(--pixel-green);
+            background: linear-gradient(180deg, rgba(0,255,65,0.1) 0%, transparent 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0,255,65,0.2), transparent);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .logo {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 2.5rem;
+            color: var(--pixel-green);
+            text-shadow: 4px 4px 0px var(--pixel-dark-green);
+            margin-bottom: 10px;
+            animation: glitch 2s infinite;
+        }
+
+        @keyframes glitch {
+            0%, 90%, 100% { transform: translate(0); }
+            92% { transform: translate(-2px, 2px); }
+            94% { transform: translate(2px, -2px); }
+            96% { transform: translate(-2px, -2px); }
+            98% { transform: translate(2px, 2px); }
+        }
+
+        .subtitle {
+            font-size: 1.3rem;
+            color: var(--pixel-yellow);
+            text-shadow: 2px 2px 0px #8b7355;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            background: rgba(0,255,65,0.1);
+            border: 2px solid var(--pixel-green);
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            position: relative;
+        }
+
+        .stat-item::before {
+            content: '▶';
+            margin-right: 8px;
+            color: var(--pixel-yellow);
+        }
+
+        .stat-number {
+            color: var(--pixel-yellow);
+            font-weight: bold;
+        }
+
+        /* Filter Tabs */
+        .filter-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            font-family: 'VT323', monospace;
+            font-size: 1.2rem;
+            padding: 10px 25px;
+            background: transparent;
+            border: 3px solid var(--pixel-green);
+            color: var(--pixel-green);
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: var(--pixel-green);
+            color: var(--pixel-bg);
+            box-shadow: 0 0 20px var(--pixel-green);
+        }
+
+        .filter-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: 0.5s;
+        }
+
+        .filter-btn:hover::before {
+            left: 100%;
+        }
+
+        /* Numbers Grid */
+        .numbers-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 15px;
+        }
+
+        .number-card {
+            background: rgba(0,20,0,0.8);
+            border: 3px solid var(--pixel-dark-green);
+            padding: 15px;
+            position: relative;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .number-card:hover {
+            border-color: var(--pixel-green);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,255,65,0.3);
+        }
+
+        .number-card.used {
+            opacity: 0.6;
+            border-color: var(--pixel-red);
+        }
+
+        .number-card.used::after {
+            content: 'USED';
+            position: absolute;
+            top: 50%;
+            right: 10px;
+            transform: translateY(-50%) rotate(-15deg);
+            background: var(--pixel-red);
+            color: white;
+            padding: 5px 10px;
+            font-size: 0.9rem;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.6rem;
+        }
+
+        .country-flag {
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+
+        .country-name {
+            font-size: 1.3rem;
+            color: var(--pixel-yellow);
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+        }
+
+        .phone-number {
+            font-size: 1.8rem;
+            color: var(--pixel-green);
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .number-display {
+            font-family: 'VT323', monospace;
+            letter-spacing: 2px;
+        }
+
+        .copy-btn {
+            background: transparent;
+            border: 2px solid var(--pixel-blue);
+            color: var(--pixel-blue);
+            padding: 5px 15px;
+            font-family: 'VT323', monospace;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: var(--pixel-blue);
+            color: var(--pixel-bg);
+        }
+
+        .otp-btn {
+            width: 100%;
+            margin-top: 10px;
+            padding: 12px;
+            background: linear-gradient(45deg, var(--pixel-green), var(--pixel-dark-green));
+            border: none;
+            color: var(--pixel-bg);
+            font-family: 'VT323', monospace;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .otp-btn:hover:not(:disabled) {
+            transform: scale(1.02);
+            box-shadow: 0 0 30px var(--pixel-green);
+        }
+
+        .otp-btn:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+        .otp-btn.used {
+            background: var(--pixel-red);
+        }
+
+        /* Terminal Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .terminal {
+            width: 100%;
+            max-width: 600px;
+            background: #000;
+            border: 4px solid var(--pixel-green);
+            box-shadow: 0 0 50px rgba(0,255,65,0.5);
+            position: relative;
+        }
+
+        .terminal-header {
+            background: var(--pixel-green);
+            color: var(--pixel-bg);
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.7rem;
+        }
+
+        .terminal-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .control-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--pixel-bg);
+        }
+
+        .terminal-body {
+            padding: 20px;
+            height: 400px;
+            overflow-y: auto;
+            font-size: 1.2rem;
+            line-height: 1.6;
+        }
+
+        .terminal-line {
+            margin-bottom: 5px;
+            opacity: 0;
+            animation: fadeIn 0.3s forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .terminal-prompt {
+            color: var(--pixel-green);
+        }
+
+        .terminal-input {
+            color: var(--pixel-yellow);
+        }
+
+        .terminal-success {
+            color: var(--pixel-green);
+        }
+
+        .terminal-error {
+            color: var(--pixel-red);
+        }
+
+        .terminal-info {
+            color: var(--pixel-blue);
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 20px;
+            background: var(--pixel-green);
+            animation: blink 1s infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            border: 2px solid var(--pixel-green);
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--pixel-green);
+            width: 0%;
+            transition: width 0.3s;
+            box-shadow: 0 0 20px var(--pixel-green);
+        }
+
+        .join-channel-btn {
+            display: none;
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+            background: var(--pixel-purple);
+            border: 3px solid var(--pixel-purple);
+            color: white;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 20px var(--pixel-purple); }
+            50% { transform: scale(1.02); box-shadow: 0 0 40px var(--pixel-purple); }
+        }
+
+        .join-channel-btn:hover {
+            background: transparent;
+            color: var(--pixel-purple);
+        }
+
+        .code-display {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(0,255,65,0.1);
+            border: 3px dashed var(--pixel-yellow);
+            text-align: center;
+        }
+
+        .code-label {
+            color: var(--pixel-yellow);
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        .code-value {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.5rem;
+            color: var(--pixel-green);
+            text-shadow: 0 0 20px var(--pixel-green);
+            letter-spacing: 5px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--pixel-bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--pixel-green);
+            border: 2px solid var(--pixel-bg);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 1.5rem;
+            }
+            .numbers-container {
+                grid-template-columns: 1fr;
+            }
+            .phone-number {
+                font-size: 1.3rem;
+            }
+        }
+
+        /* Loading Animation */
+        .loading-dots::after {
+            content: '';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0% { content: ''; }
+            25% { content: '.'; }
+            50% { content: '..'; }
+            75% { content: '...'; }
+            100% { content: ''; }
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            font-size: 0.8rem;
+            margin-left: 10px;
+            border: 1px solid currentColor;
+        }
+
+        .badge.whatsapp {
+            color: var(--pixel-green);
+            border-color: var(--pixel-green);
+        }
+
+        .badge.telegram {
+            color: var(--pixel-blue);
+            border-color: var(--pixel-blue);
+        }
+    </style>
+</head>
+<body>
+    <div class="noise"></div>
+    
+    <header class="header">
+        <h1 class="logo">NOKOS_FREE.exe</h1>
+        <p class="subtitle">>> Sistem Generator Nomor Virtual Terpadu <<</p>
+        <div class="stats-bar">
+            <div class="stat-item">Total: <span class="stat-number" id="totalNumbers">0</span></div>
+            <div class="stat-item">Active: <span class="stat-number" id="activeNumbers">0</span></div>
+            <div class="stat-item">Used: <span class="stat-number" style="color: var(--pixel-red);">80%</span></div>
+        </div>
+    </header>
+
+    <div class="filter-container">
+        <button class="filter-btn active" onclick="filterNumbers('all')">Semua</button>
+        <button class="filter-btn" onclick="filterNumbers('whatsapp')">WhatsApp</button>
+        <button class="filter-btn" onclick="filterNumbers('telegram')">Telegram</button>
+        <button class="filter-btn" onclick="filterNumbers('available')">Tersedia</button>
+    </div>
+
+    <div class="numbers-container" id="numbersContainer">
+        <!-- Numbers will be generated here -->
+    </div>
+
+    <!-- Terminal Modal -->
+    <div class="modal" id="terminalModal">
+        <div class="terminal">
+            <div class="terminal-header">
+                <span>TERMINAL_V1.0</span>
+                <div class="terminal-controls">
+                    <div class="control-btn"></div>
+                    <div class="control-btn"></div>
+                    <div class="control-btn"></div>
+                </div>
+            </div>
+            <div class="terminal-body" id="terminalBody">
+                <div class="terminal-line">
+                    <span class="terminal-prompt">root@nokos:~$</span> initializing_system<span class="loading-dots"></span>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <a href="https://whatsapp.com/channel/0029Vb7ZF2n6GcGMm0Hff907" target="_blank" class="join-channel-btn" id="joinChannelBtn">
+                [ JOIN CHANNEL WHATSAPP ]
+            </a>
+            <div class="code-display" id="codeDisplay">
+                <div class="code-label">>> KODE VERIFIKASI DETECTED <<</div>
+                <div class="code-value" id="codeValue">------</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Country codes and flags
+        const countries = [
+            { name: 'Indonesia', code: '+62', flag: '🇮🇩' },
+            { name: 'United States', code: '+1', flag: '🇺🇸' },
+            { name: 'United Kingdom', code: '+44', flag: '🇬🇧' },
+            { name: 'Germany', code: '+49', flag: '🇩🇪' },
+            { name: 'France', code: '+33', flag: '🇫🇷' },
+            { name: 'Netherlands', code: '+31', flag: '🇳🇱' },
+            { name: 'Russia', code: '+7', flag: '🇷🇺' },
+            { name: 'China', code: '+86', flag: '🇨🇳' },
+            { name: 'Japan', code: '+81', flag: '🇯🇵' },
+            { name: 'India', code: '+91', flag: '🇮🇳' },
+            { name: 'Brazil', code: '+55', flag: '🇧🇷' },
+            { name: 'Mexico', code: '+52', flag: '🇲🇽' },
+            { name: 'Turkey', code: '+90', flag: '🇹🇷' },
+            { name: 'Egypt', code: '+20', flag: '🇪🇬' },
+            { name: 'Nigeria', code: '+234', flag: '🇳🇬' },
+            { name: 'South Africa', code: '+27', flag: '🇿🇦' },
+            { name: 'Australia', code: '+61', flag: '🇦🇺' },
+            { name: 'Canada', code: '+1', flag: '🇨🇦' },
+            { name: 'Singapore', code: '+65', flag: '🇸🇬' },
+            { name: 'Malaysia', code: '+60', flag: '🇲🇾' }
+        ];
+
+        let numbersData = [];
+        let currentFilter = 'all';
+
+        // Generate random phone number
+        function generatePhoneNumber(countryCode) {
+            const length = Math.floor(Math.random() * 3) + 9; // 9-11 digits
+            let number = countryCode;
+            for (let i = 0; i < length; i++) {
+                number += Math.floor(Math.random() * 10);
+            }
+            return number;
+        }
+
+        // Initialize data
+        function initializeData() {
+            numbersData = [];
+            
+            // Generate 500 WhatsApp numbers
+            for (let i = 0; i < 500; i++) {
+                const country = countries[Math.floor(Math.random() * countries.length)];
+                numbersData.push({
+                    id: i,
+                    type: 'whatsapp',
+                    country: country.name,
+                    flag: country.flag,
+                    number: generatePhoneNumber(country.code),
+                    used: Math.random() < 0.8 // 80% used
+                });
+            }
+            
+            // Generate 500 Telegram numbers
+            for (let i = 0; i < 500; i++) {
+                const country = countries[Math.floor(Math.random() * countries.length)];
+                numbersData.push({
+                    id: i + 500,
+                    type: 'telegram',
+                    country: country.name,
+                    flag: country.flag,
+                    number: generatePhoneNumber(country.code),
+                    used: Math.random() < 0.8
+                });
+            }
+            
+            // Update stats
+            document.getElementById('totalNumbers').textContent = numbersData.length;
+            document.getElementById('activeNumbers').textContent = numbersData.filter(n => !n.used).length;
+            
+            renderNumbers();
+        }
+
+        // Render numbers
+        function renderNumbers() {
+            const container = document.getElementById('numbersContainer');
+            container.innerHTML = '';
+            
+            let filtered = numbersData;
+            if (currentFilter === 'whatsapp') filtered = numbersData.filter(n => n.type === 'whatsapp');
+            else if (currentFilter === 'telegram') filtered = numbersData.filter(n => n.type === 'telegram');
+            else if (currentFilter === 'available') filtered = numbersData.filter(n => !n.used);
+            
+            // Show only first 50 for performance, with "load more" simulation
+            const displayNumbers = filtered.slice(0, 50);
+            
+            displayNumbers.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = `number-card ${item.used ? 'used' : ''}`;
+                card.style.animationDelay = `${index * 0.05}s`;
+                
+                card.innerHTML = `
+                    <div class="country-name">
+                        <span class="country-flag">${item.flag}</span>
+                        ${item.country}
+                        <span class="badge ${item.type}">${item.type}</span>
+                    </div>
+                    <div class="phone-number">
+                        <span class="number-display">${item.number}</span>
+                        <button class="copy-btn" onclick="copyNumber('${item.number}')">[ SALIN ]</button>
+                    </div>
+                    <button class="otp-btn ${item.used ? 'used' : ''}" 
+                            onclick="requestOTP(${item.id})" 
+                            ${item.used ? 'disabled' : ''}>
+                        ${item.used ? '>> NUMBER EXHAUSTED <<' : '[ DAPATKAN OTP ]'}
+                    </button>
+                `;
+                
+                container.appendChild(card);
+            });
+            
+            if (filtered.length > 50) {
+                const moreBtn = document.createElement('div');
+                moreBtn.style.gridColumn = '1 / -1';
+                moreBtn.style.textAlign = 'center';
+                moreBtn.style.padding = '20px';
+                moreBtn.innerHTML = `
+                    <button class="filter-btn" onclick="loadMore()" style="font-size: 1.5rem;">
+                        [ LOAD MORE NUMBERS ]
+                    </button>
+                `;
+                container.appendChild(moreBtn);
+            }
+        }
+
+        function filterNumbers(type) {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent.toLowerCase().includes(type) || 
+                    (type === 'all' && btn.textContent === 'Semua') ||
+                    (type === 'available' && btn.textContent === 'Tersedia')) {
+                    btn.classList.add('active');
+                }
+            });
+            renderNumbers();
+        }
+
+        function copyNumber(number) {
+            navigator.clipboard.writeText(number);
+            showToast('Nomor disalin ke clipboard!');
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: var(--pixel-green);
+                color: var(--pixel-bg);
+                padding: 15px 25px;
+                border: 3px solid var(--pixel-green);
+                font-family: 'VT323', monospace;
+                font-size: 1.2rem;
+                z-index: 2000;
+                animation: slideIn 0.3s;
+            `;
+            toast.textContent = `>> ${message} <<`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+
+        // Terminal simulation
+        async function requestOTP(id) {
+            const modal = document.getElementById('terminalModal');
+            const terminal = document.getElementById('terminalBody');
+            const progressFill = document.getElementById('progressFill');
+            const joinBtn = document.getElementById('joinChannelBtn');
+            const codeDisplay = document.getElementById('codeDisplay');
+            
+            modal.classList.add('active');
+            terminal.innerHTML = '';
+            progressFill.style.width = '0%';
+            joinBtn.style.display = 'none';
+            codeDisplay.style.display = 'none';
+            
+            const number = numbersData.find(n => n.id === id);
+            
+            const logs = [
+                { text: `root@nokos:~$ initializing_connection`, type: 'prompt', delay: 300 },
+                { text: `Loading modules...`, type: 'info', delay: 600 },
+                { text: `Connecting to ${number.type.toUpperCase()} servers...`, type: 'info', delay: 900 },
+                { text: `Target: ${number.number}`, type: 'success', delay: 1200 },
+                { text: `Bypassing security protocols...`, type: 'info', delay: 1500 },
+                { text: `Establishing secure tunnel...`, type: 'info', delay: 1800 },
+                { text: `Handshake successful!`, type: 'success', delay: 2100 },
+                { text: `Requesting SMS gateway access...`, type: 'info', delay: 2400 },
+                { text: `WARNING: Access restricted!`, type: 'error', delay: 2700 },
+                { text: `Alternative route found...`, type: 'info', delay: 3000 },
+                { text: `Connecting to relay server...`, type: 'info', delay: 3300 },
+                { text: `Waiting for incoming message...`, type: 'info', delay: 3600 },
+                { text: `DETECTED: Verification code intercepted!`, type: 'success', delay: 3900 },
+                { text: `Decrypting payload...`, type: 'info', delay: 4200 },
+                { text: `AUTHENTICATION REQUIRED!`, type: 'error', delay: 4500 },
+                { text: `Please join channel to unlock code...`, type: 'info', delay: 4800 }
+            ];
+            
+            for (let i = 0; i < logs.length; i++) {
+                await sleep(logs[i].delay - (i > 0 ? logs[i-1].delay : 0));
+                addTerminalLine(logs[i].text, logs[i].type);
+                progressFill.style.width = `${((i + 1) / logs.length) * 100}%`;
+            }
+            
+            await sleep(500);
+            joinBtn.style.display = 'block';
+            
+            // Simulate code reveal after "joining" (in real scenario, this would check membership)
+            joinBtn.onclick = async function(e) {
+                e.preventDefault();
+                window.open('https://whatsapp.com/channel/0029Vb7ZF2n6GcGMm0Hff907', '_blank');
+                
+                joinBtn.style.display = 'none';
+                addTerminalLine('Verifying membership status...', 'info');
+                await sleep(2000);
+                addTerminalLine('Membership confirmed!', 'success');
+                await sleep(1000);
+                addTerminalLine('Decrypting verification code...', 'info');
+                await sleep(1500);
+                
+                const code = generateRandomCode();
+                document.getElementById('codeValue').textContent = code;
+                codeDisplay.style.display = 'block';
+                addTerminalLine(`CODE: ${code}`, 'success');
+            };
+        }
+
+        function addTerminalLine(text, type) {
+            const terminal = document.getElementById('terminalBody');
+            const line = document.createElement('div');
+            line.className = 'terminal-line';
+            
+            const timestamp = new Date().toLocaleTimeString('en-US', { hour12: false });
+            
+            if (type === 'prompt') {
+                line.innerHTML = `<span class="terminal-prompt">[${timestamp}] ${text}</span><span class="cursor"></span>`;
+            } else if (type === 'success') {
+                line.innerHTML = `<span class="terminal-success">[${timestamp}] [OK] ${text}</span>`;
+            } else if (type === 'error') {
+                line.innerHTML = `<span class="terminal-error">[${timestamp}] [ERROR] ${text}</span>`;
+            } else {
+                line.innerHTML = `<span class="terminal-info">[${timestamp}] [INFO] ${text}</span>`;
+            }
+            
+            terminal.appendChild(line);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function generateRandomCode() {
+            return Math.floor(100000 + Math.random() * 900000).toString();
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Close modal on outside click
+        document.getElementById('terminalModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+            }
+        });
+
+        // Initialize
+        window.onload = initializeData;
+    </script>
+</body>
+</html>
